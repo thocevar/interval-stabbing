@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <bit>
+#include <chrono>
 #include <climits>
 #include <functional>
 #include <iostream>
@@ -303,7 +304,32 @@ bool validate() {
     return true;
 }
 
+// time each solver on a random compressed example
+void benchmark(int n, int k, int maxCoord, int maxW) {
+    auto solvers = vector{
+        //pair{"brute force", &stabBF},
+        //pair{"dp", &stabK},
+        pair{"lagrange", &stabLagrangeSlow},
+        pair{"lagrange fast", &stabLagrangeFast},
+    };
+    vector<Interval> sample = compress(randomIntervals(n, maxCoord, maxW, 42));
+    vector<int> results;
+    for (const auto& [name, solve] : solvers) {
+        auto start = chrono::system_clock::now();
+        int r = solve(sample, k);
+        auto elapsed = chrono::system_clock::now() - start;
+        results.push_back(r);
+        cout << name << ": " << chrono::duration<double>(elapsed).count() << " ms\n";
+    }
+    for (int s = 1; s < solvers.size(); s++) {
+        if (results[s] != results[0]) {
+            cout << "mismatch: " << solvers[s].first << " = " << results[s] << ", " << solvers[0].first << " = " << results[0] << "\n";
+        }
+    }
+}
+
 int main() {
-    validate();
+    //validate();
+    benchmark(3000, 300, 100000, 1000);
     return 0;
 }
